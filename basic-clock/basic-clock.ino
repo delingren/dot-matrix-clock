@@ -13,7 +13,7 @@ uint8_t latchPin = 4;
 uint8_t oePin = 15;
 
 Adafruit_Protomatter
-    matrix(64,          // Width of matrix (or matrix chain) in pixels
+    matrix(64,          // Wi∑dth of matrix (or matrix chain) in pixels
            5,           // Bit depth, 1-6
            1, rgbPins,  // # of matrix chains, array of 6 RGB pins for each
            4, addrPins, // # of address pins (height is inferred), array of pins
@@ -48,7 +48,7 @@ void setup() {
     while (true)
       ;
   }
-  matrix.setRotation(2);
+  matrix.setRotation(0);
 
   // TODO: display the following info on the panel.
 
@@ -160,7 +160,7 @@ void updateDateDisplay(tm *timeinfo) {
   matrix.setTextSize(1);
 
   const char *monthNames[12] = {"JAN", "FEB", "MAR", "APR", "MAY", "JUN",
-                                "JUL", "AUG", "SEP", "OCT", "NOV", "DEV"};
+                                "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"};
   matrix.setTextColor(color555(16, 16, 0), 0);
   matrix.setCursor(3, 23);
   matrix.print(monthNames[timeinfo->tm_mon]);
