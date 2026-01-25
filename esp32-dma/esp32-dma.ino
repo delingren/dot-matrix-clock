@@ -1,34 +1,40 @@
 // Test sketch for displaying time and date with an ESP32 Wroom
 
-// Pin assignment:
-
-// #define R1_PIN_DEFAULT  25
-// #define G1_PIN_DEFAULT  26
-// #define B1_PIN_DEFAULT  27
-// #define R2_PIN_DEFAULT  14
-// #define G2_PIN_DEFAULT  12
-// #define B2_PIN_DEFAULT  13
-
-// #define A_PIN_DEFAULT   23
-// #define B_PIN_DEFAULT   19
-// #define C_PIN_DEFAULT   5
-// #define D_PIN_DEFAULT   17
-            
-// #define LAT_PIN_DEFAULT 4
-// #define OE_PIN_DEFAULT  15
-// #define CLK_PIN_DEFAULT 16
-
 #include <ESP32-HUB75-MatrixPanel-I2S-DMA.h>
  
+#define R1 25
+#define G1 26
+#define B1 27
+#define R2 14
+#define G2 12
+#define B2 13
+
+#define ADDR_A 23
+#define ADDR_B 19
+#define ADDR_C 5
+#define ADDR_D 17
+#define ADDR_E -1
+
+#define LAT 4
+#define OE 15
+#define CLK 16
+
+HUB75_I2S_CFG mxconfig(/* w= */ 64, /*h= */ 32, /* chain= */ 1,
+                       {R1, G1, B1, R2, G2, B2, ADDR_A, ADDR_B, ADDR_C, ADDR_D,
+                        ADDR_E, LAT, OE, CLK},
+                       HUB75_I2S_CFG::SHIFTREG, HUB75_I2S_CFG::TYPE138,
+                       /* doublebuffer= */ false,
+                       /* i2sspeed= */ HUB75_I2S_CFG::HZ_8M,
+                       /* latblank= */ 2, /* clockphase= */ false,
+                       /* min_refresh_rate= */ 60,
+                       /* color_depth_bits= */ 8);
+
+MatrixPanel_I2S_DMA matrix(mxconfig);
+
 void setup() {
-  HUB75_I2S_CFG mxconfig(64, 32, 1);
-  mxconfig.driver = HUB75_I2S_CFG::FM6124;
-
-  MatrixPanel_I2S_DMA matrix(mxconfig);
   matrix.begin();
-  delay(500);
 
-  matrix.setRotation(2);
+  matrix.setRotation(0);
   matrix.setTextWrap(false);
 
   matrix.setTextSize(2);

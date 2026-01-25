@@ -1,24 +1,36 @@
-#include <Adafruit_Protomatter.h>
+#include <ESP32-HUB75-MatrixPanel-I2S-DMA.h>
 #include <WiFi.h>
 #include <sntp.h>
 #include <time.h>
 
-/**
- * Dot matrix panel setup
- */
-uint8_t rgbPins[] = {25, 26, 27, 14, 12, 13};
-uint8_t addrPins[] = {23, 19, 5, 17};
-uint8_t clockPin = 16;
-uint8_t latchPin = 4;
-uint8_t oePin = 15;
+#define R1 25
+#define G1 26
+#define B1 27
+#define R2 14
+#define G2 12
+#define B2 13
 
-Adafruit_Protomatter
-    matrix(64,          // Width of matrix (or matrix chain) in pixels
-           5,           // Bit depth, 1-6
-           1, rgbPins,  // # of matrix chains, array of 6 RGB pins for each
-           4, addrPins, // # of address pins (height is inferred), array of pins
-           clockPin, latchPin, oePin, // Other matrix control pins
-           false); // No double-buffering here (see "doublebuffer" example)
+#define ADDR_A 23
+#define ADDR_B 19
+#define ADDR_C 5
+#define ADDR_D 17
+#define ADDR_E -1
+
+#define CLK 16
+#define LAT 4
+#define OE 15
+
+HUB75_I2S_CFG mxconfig(/* w= */ 64, /*h= */ 32, /* chain= */ 1,
+                       {R1, G1, B1, R2, G2, B2, ADDR_A, ADDR_B, ADDR_C, ADDR_D,
+                        ADDR_E, LAT, OE, CLK},
+                       HUB75_I2S_CFG::SHIFTREG, HUB75_I2S_CFG::TYPE138,
+                       /* doublebuffer= */ false,
+                       /* i2sspeed= */ HUB75_I2S_CFG::HZ_8M,
+                       /* latblank= */ 2, /* clockphase= */ false,
+                       /* min_refresh_rate= */ 60,
+                       /* color_depth_bits= */ 8);
+
+MatrixPanel_I2S_DMA matrix(mxconfig);
 
 /**
  * WiFi setup
@@ -28,27 +40,21 @@ Adafruit_Protomatter
 /**
  * NTP server and timezone setup
  */
-const char *ntpServer = "north-america.pool.ntp.org";
-const char *timeZone = "PST8PDT,M3.2.0,M11.1.0";
+const char* ntpServer = "north-america.pool.ntp.org";
+const char* timeZone = "PST8PDT,M3.2.0,M11.1.0";
 
 /**
  * Timer setup
  */
-hw_timer_t *timer = NULL;
+hw_timer_t* timer = NULL;
 volatile SemaphoreHandle_t timerSemaphore;
 void ARDUINO_ISR_ATTR onTimer() { xSemaphoreGiveFromISR(timerSemaphore, NULL); }
 
 void setup() {
   Serial.begin(115200);
 
-  ProtomatterStatus status = matrix.begin();
-  Serial.print("Initializing dot matrix panel. Status: ");
-  Serial.println((int)status);
-  if (status != PROTOMATTER_OK) {
-    while (true)
-      ;
-  }
   matrix.setRotation(2);
+  matrix.begin();
 
   // TODO: display the following info on the panel.
 
@@ -94,7 +100,7 @@ void loop() {
   }
 
   time_t now = time(nullptr);
-  struct tm *timeinfo = localtime(&now);
+  struct tm* timeinfo = localtime(&now);
 
   // Update time display every second
   updateTimeDisplay(timeinfo);
@@ -115,11 +121,9 @@ void loop() {
     // TODO: display a notification on the panel
     Serial.println("Time synchronized.");
   }
-
-  matrix.show();
 }
 
-void updateTimeDisplay(tm *timeinfo) {
+void updateTimeDisplay(tm* timeinfo) {
   matrix.setTextSize(2);
   matrix.setTextColor(color555(31, 31, 31), 0);
 
@@ -142,14 +146,14 @@ void updateTimeDisplay(tm *timeinfo) {
   matrix.fillRect(2 + width, 17, 60 - width, 2, color555(0, 0, 1));
 }
 
-void updateDateDisplay(tm *timeinfo) {
+void updateDateDisplay(tm* timeinfo) {
   // Day of the week indicator
   for (int i = 0; i < 7; i++) {
     uint16_t color;
     if (i == timeinfo->tm_wday) {
       color = i == 0 ? color555(31, 0, 0) : color555(0, 31, 0);
     } else {
-      color = i == 0 ? color555(1, 0, 0) : color555(0, 1, 0);
+      color = i == 0 ? color555(3, 0, 0) : color555(0, 3, 0);
     }
 
     matrix.fillRect(/* x= */ 2 + i * 9, /* y= */ 20, /* w= */ 6,
@@ -159,7 +163,7 @@ void updateDateDisplay(tm *timeinfo) {
   // Month, day, year
   matrix.setTextSize(1);
 
-  const char *monthNames[12] = {"JAN", "FEB", "MAR", "APR", "MAY", "JUN",
+  const char* monthNames[12] = {"JAN", "FEB", "MAR", "APR", "MAY", "JUN",
                                 "JUL", "AUG", "SEP", "OCT", "NOV", "DEV"};
   matrix.setTextColor(color555(16, 16, 0), 0);
   matrix.setCursor(3, 23);
